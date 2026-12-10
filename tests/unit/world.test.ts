@@ -1,4 +1,4 @@
-﻿import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS, CAPSULE_SPAWN_Y, SIM_DT } from '../../src/data/balance';
 import { createSimWorld, initPhysics } from '../../src/sim/world';
 

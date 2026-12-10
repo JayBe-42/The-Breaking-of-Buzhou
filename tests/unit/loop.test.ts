@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createFixedLoop } from '../../src/core/loop';
 import { MAX_FRAME_DELTA, MAX_SIM_STEPS, SIM_DT } from '../../src/data/balance';
 

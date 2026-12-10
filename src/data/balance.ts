@@ -27,6 +27,11 @@ export const CAPSULE_HALF_HEIGHT = 0.55;
 /** Capsule centre height at spawn, m. It drops to rest at radius + half-height. */
 export const CAPSULE_SPAWN_Y = 3;
 
+/** Capsule mesh segments around its circumference, count. */
+export const CAPSULE_RADIAL_SEGMENTS = 24;
+/** Capsule mesh segments per hemispherical cap, count. */
+export const CAPSULE_CAP_SEGMENTS = 8;
+
 // ── Camera (PLAN.md §7 rest pose; the spring rig arrives in M1+) ────────────
 /** Vertical field of view, degrees. */
 export const CAMERA_FOV = 45;
@@ -54,6 +59,8 @@ export const HEMI_SKY_COLOUR = 0xdde4ee;
 export const HEMI_GROUND_COLOUR = 0x3a3a3a;
 /** Hemisphere light intensity, unitless (three.js physically based scale). */
 export const HEMI_INTENSITY = 1.2;
+/** Key light colour, sRGB hex. */
+export const KEY_LIGHT_COLOUR = 0xffffff;
 /** Key light intensity, unitless. */
 export const KEY_LIGHT_INTENSITY = 2.2;
 /** Key light position relative to origin, m. */
