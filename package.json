@@ -18,7 +18,7 @@
     "shot": "tsx scripts/shot.ts"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@dimforge/rapier3d": "^0.21.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

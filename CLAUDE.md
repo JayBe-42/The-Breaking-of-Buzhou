@@ -69,12 +69,20 @@ without having looked at it.
 
 ## Known traps
 
-- Rapier is WASM. Vite needs
-  `optimizeDeps: { exclude: ['@dimforge/rapier3d-compat'] }` and an
-  `await RAPIER.init()` before any physics call.
+- Rapier is WASM, via plain `@dimforge/rapier3d` (not `-compat`; see ADR 0002
+  §1a). The `.wasm` loads by top-level await on import, so there is no
+  `RAPIER.init()`. Vite needs `optimizeDeps: { exclude: ['@dimforge/rapier3d'] }`,
+  and Vitest needs the `inline` and `mainFields` settings in `vite.config.ts`.
+  Do not switch back to `-compat`: it embeds the WASM as base64 and blows the
+  §8.5 bundle budget.
 - `AnimationMixer` crossfades drop timeline events if `clip.optimize()` has
   been called on a clip carrying them. Skip optimize on combat clips.
 - `InstancedMesh` requires `instanceMatrix.needsUpdate = true` after any write.
 - iOS Safari requires a user gesture before the audio context will resume.
 - Windows paths: use `path.posix` or forward slashes in any asset URL; Vite
   does not normalise backslashes.
+- PowerShell 5.1 reads UTF-8 files as ANSI, garbling non-ASCII characters
+  (§, ∈, —, Chinese text). Use the Edit tool for file changes rather than
+  shell redirection. Where a shell write is unavoidable, pass
+  `-Encoding utf8` explicitly, and never use PowerShell to edit a file
+  containing Chinese characters.

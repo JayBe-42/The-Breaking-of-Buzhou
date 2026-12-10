@@ -1,13 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS, CAPSULE_SPAWN_Y, SIM_DT } from '../../src/data/balance';
-import { createSimWorld, initPhysics } from '../../src/sim/world';
+import { createSimWorld } from '../../src/sim/world';
 
 const RESTING_Y = CAPSULE_RADIUS + CAPSULE_HALF_HEIGHT;
 const TWO_SECONDS = Math.round(2 / SIM_DT);
-
-beforeAll(async () => {
-  await initPhysics();
-});
 
 describe('sim world', () => {
   it('spawns the capsule above the ground', () => {

@@ -1,4 +1,6 @@
-import RAPIER from '@dimforge/rapier3d-compat';
+// Plain (non-compat) Rapier: the .wasm is a separate asset, instantiated by top-level
+// await when this module loads, so there is no init() step. See ADR 0002 §1.
+import RAPIER from '@dimforge/rapier3d';
 import {
   CAPSULE_HALF_HEIGHT,
   CAPSULE_RADIUS,
@@ -37,11 +39,6 @@ export interface SimWorld {
   step: () => void;
   /** Free the Rapier world's WASM memory. */
   dispose: () => void;
-}
-
-/** Load Rapier's WASM. Must resolve before createSimWorld() (CLAUDE.md known traps). */
-export async function initPhysics(): Promise<void> {
-  await RAPIER.init();
 }
 
 function createBody(): SimBody {

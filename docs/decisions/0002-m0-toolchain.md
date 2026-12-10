@@ -13,7 +13,7 @@ incompatibility forbids it.
 | vite | 6.x | 8.4 | Current. Checked: Vitest 5.1 peer range is `vite ^6.4 \|\| ^7 \|\| ^8`; Vite 8 needs Node `>=22.12` (we use 26); tsx 4 satisfies its peer. Nothing blocks it. |
 | typescript | 5.6+ | 6.0 | **The one held-back package.** TypeScript 7.x is out, but typescript-eslint 8.75's peer range is `typescript >=4.8.4 <6.1.0`, so type-aware linting (and with it the §5.2 guard's host config) would break. Revisit when typescript-eslint supports 7. |
 | three | r17x | r187 | Current. |
-| @dimforge/rapier3d-compat | 0.14+ | 0.21 | Current. |
+| Rapier | `@dimforge/rapier3d-compat` 0.14+ | `@dimforge/rapier3d` 0.21 | Current version, and the plain package instead of compat. See §1a. |
 | eslint / vitest / @playwright/test / tsx | — | 10 / 5.1 / 1.65 / 4 | Current. |
 
 `package.json` `engines.node` is `>=22.12` to match Vite 8. CI uses the Node major in
@@ -22,12 +22,46 @@ incompatibility forbids it.
 r187 consequence: `PCFSoftShadowMap` has been removed from three.js (it now warns and
 falls back), so the renderer uses `PCFShadowMap`.
 
-Known risk, not addressed in M0: the M0 production bundle is 4.87 MB
-(1.80 MB gzipped), already over the §8.5 budget of ≤1.5 MB gzipped initial JS+WASM.
-Most of it is `rapier3d-compat`, which embeds its 3 MB WASM as base64 inside the JS.
-The candidate fix is the non-compat `@dimforge/rapier3d` package, which loads a
-separate `.wasm` file, plus checking gzip/brotli on Cloudflare Pages. It must be decided
-before M7 measures the budget.
+## 1a. Rapier: plain `@dimforge/rapier3d`, not `-compat`
+PLAN.md §3 names `@dimforge/rapier3d-compat`. With it, the M0 production bundle was
+4.87 MB (1.80 MB gzipped), already over the §8.5 budget of ≤1.5 MB gzipped initial
+JS+WASM before a single game asset existed. The compat build embeds its 3 MB WASM as
+base64 inside the JS. Switched before M1, while only `src/sim/world.ts` and the config
+touch Rapier.
+
+| Build | JS (gzip) | WASM (gzip) | Total (gzip) |
+|---|---|---|---|
+| `rapier3d-compat` | 1,802 kB | embedded | 1,802 kB |
+| `rapier3d` | 185 kB | 1,188 kB (separate asset) | 1,372 kB |
+
+Measured in production preview: 180 kB + 1,149 kB transferred, 60 fps, no console output.
+The budget now has ~130 kB of headroom, so M7 must still watch it.
+
+What it took:
+- **Production build: nothing.** The plain package is wasm-bindgen's bundler target
+  (`import * as wasm from './x.wasm'`, ES module integration). Vite 8 supports this
+  natively: it emits the `.wasm` as a hashed asset and instantiates it with top-level
+  await, which the existing `es2022` build target already allows. No `vite-plugin-wasm`,
+  no top-level-await plugin, no target change.
+- **Runtime code: less.** WASM is ready when the module loads, so `RAPIER.init()` and
+  the `initPhysics()` wrapper are gone; `main.ts` boots synchronously.
+- **Dev server:** `optimizeDeps.exclude` is still required (renamed to the new package).
+  Without it the dep pre-bundler duplicates the wasm-bindgen glue module, the WASM binds
+  to one copy and every call through the other throws
+  `Cannot set properties of undefined`. Verified by removing it.
+- **Vitest: two settings,** both verified necessary by removing each in turn:
+  - `environments.ssr.resolve.mainFields: ['module']`: the package declares only
+    `module` (no `main`/`exports`), which the server-side resolver skips by default.
+  - `test.server.deps.inline: ['@dimforge/rapier3d']`: the entry uses extensionless
+    relative imports (`from "./exports"`) that Node's ESM loader rejects; inlining runs
+    it through Vite's resolver and WASM handling.
+
+Physics behaviour is unchanged: same engine version, and all `world.test.ts` cases
+(rest height, upright, prev/current, bit-identical determinism) pass untouched apart
+from dropping the `initPhysics()` call.
+
+Watch for: Vitest's `inline` list must keep including Rapier, and anything else that
+imports Rapier in Node (scripts, future tools) must go through Vite, not plain Node.
 
 ## 2. Playwright smoke runs on every push, not only on PRs
 PLAN.md §12 puts Playwright on pull requests. This project is one developer pushing
@@ -45,7 +79,9 @@ pull request, after the `check` job passes.
   `playwright.config.ts` and `scripts/shot.ts`.
 - `window.__BUZHOU__` — a read-only `{ frame, tick, fps }` hook set in `main.ts` so
   scripts can wait for N frames. Game code never reads it.
-- `.claude/launch.json` — lets the Claude desktop Browser pane start the dev server.
+- `.claude/launch.json` — lets the Claude desktop Browser pane start the dev server
+  (`dev`, port 5173) or serve the production build (`preview`, port 4173, after
+  `npm run build`).
 
 ## 4. M0 interpretation
 - **Capsule** — a Rapier dynamic body with locked rotations, dropped from 3 m onto the

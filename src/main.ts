@@ -1,7 +1,7 @@
 // Bootstrap only: wire sim, render and loop together, then hand off to rAF.
 import { createFixedLoop } from './core/loop';
 import { createGameView } from './render/scene';
-import { createSimWorld, initPhysics } from './sim/world';
+import { createSimWorld } from './sim/world';
 import { createDebugReadout } from './ui/debug';
 
 /** Read-only hook for scripts/shot.ts and Playwright. Never read by game code. */
@@ -19,11 +19,10 @@ declare global {
 
 const MS_PER_SECOND = 1000;
 
-async function boot(): Promise<void> {
+function boot(): void {
   const container = document.getElementById('app');
   if (!container) throw new Error('Missing #app container');
 
-  await initPhysics();
   const sim = createSimWorld();
   const view = createGameView(container, sim);
   const debug = createDebugReadout(container);
@@ -49,4 +48,4 @@ async function boot(): Promise<void> {
   requestAnimationFrame(frame);
 }
 
-void boot();
+boot();
